@@ -82,6 +82,9 @@ management:
 
 platform:
   version: 0.15.0.0-SNAPSHOT
+  security:
+    oidc:
+      audience: ${OIDC_AUDIENCE:uep-api}
   staging:
     database-identity:
       enabled: ${PLATFORM_STAGING_DATABASE_IDENTITY_ENABLED:false}

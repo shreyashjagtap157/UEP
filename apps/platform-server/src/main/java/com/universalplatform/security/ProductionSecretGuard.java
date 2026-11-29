@@ -121,6 +121,11 @@ final class ProductionSecretGuard {
             }
         }
 
+        String audience = environment.getProperty("platform.security.oidc.audience");
+        if (audience == null || audience.isBlank() || !audience.equals(audience.trim())) {
+            offenders.add("OIDC_AUDIENCE must be a nonblank API audience without surrounding whitespace");
+        }
+
         if (!offenders.isEmpty()) {
             throw new IllegalStateException("Refusing to start: production OIDC configuration is invalid: "
                     + String.join("; ", offenders));

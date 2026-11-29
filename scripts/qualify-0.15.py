@@ -156,6 +156,61 @@ for required in [
     if required not in local_jwt_test:
         errors.append(f'missing local Keycloak JWT validator regression: {required}')
 
+# Standard OIDC applies the same API audience contract outside local identity profiles.
+application_config = text('apps/platform-server/src/main/resources/application.yaml')
+if 'audience: ${OIDC_AUDIENCE:uep-api}' not in application_config:
+    errors.append('standard OIDC resource server must configure OIDC_AUDIENCE')
+if 'OIDC_AUDIENCE must be a nonblank API audience' not in guard:
+    errors.append('ProductionSecretGuard must require the production OIDC API audience')
+standard_oidc_decoder = text('apps/platform-server/src/main/java/com/universalplatform/security/OidcJwtDecoderConfiguration.java')
+for required in [
+    '@Profile("!local-native & !local-keycloak")',
+    'NimbusJwtDecoder.withJwkSetUri',
+    'JwtValidators.createDefaultWithIssuer',
+    'jwt.getAudience().contains(expectedAudience)',
+]:
+    if required not in standard_oidc_decoder:
+        errors.append(f'standard OIDC decoder is missing API audience enforcement: {required}')
+standard_oidc_test = text('apps/platform-server/src/test/java/com/universalplatform/security/OidcJwtDecoderConfigurationTest.java')
+for required in [
+    'acceptsTokensForTheExpectedApiAudience',
+    'rejectsTokensForAnotherAudience',
+    'rejectsTokensWithoutAnAudience',
+    'rejectsTokensFromAnotherIssuer',
+]:
+    if required not in standard_oidc_test:
+        errors.append(f'missing standard OIDC audience validator regression: {required}')
+
+tenant_filter = text('apps/platform-server/src/main/java/com/universalplatform/security/JwtTenantContextFilter.java')
+for required in [
+    'authentication.getPrincipal()',
+    'parseTenantIdClaim',
+    'catch (IllegalArgumentException invalidTenantClaim)',
+    'finally',
+]:
+    if required not in tenant_filter:
+        errors.append(f'JWT tenant context filter must fail closed and clear scoped state: {required}')
+tenant_filter_test = text('apps/platform-server/src/test/java/com/universalplatform/security/JwtTenantContextFilterTest.java')
+for required in [
+    'establishesAndClearsTenantContextForValidJwt',
+    'rejectsJwtWithoutTenantClaimBeforeContinuingTheChain',
+    'rejectsMalformedTenantClaimBeforeContinuingTheChain',
+    'doesNotTranslateDownstreamIllegalArgumentIntoTenantFailure',
+    'resolvesTenantFromApiCredentialPrincipal',
+]:
+    if required not in tenant_filter_test:
+        errors.append(f'missing tenant-context filter regression: {required}')
+
+staging_realm = __import__('json').loads(text('infra/keycloak/education-realm-staging.json'))
+staging_client = next((client for client in staging_realm.get('clients', []) if client.get('clientId') == 'platform-web'), None)
+staging_audience_mapper = next((mapper for mapper in staging_client.get('protocolMappers', [])
+                                if mapper.get('name') == 'uep-api-audience'
+                                and mapper.get('protocolMapper') == 'oidc-audience-mapper'), None) if staging_client else None
+if staging_audience_mapper is None:
+    errors.append('staging Keycloak realm must emit the UEP API audience')
+elif staging_audience_mapper.get('config', {}).get('included.custom.audience') != 'uep-api':
+    errors.append('staging Keycloak realm must target the uep-api audience')
+
 local_keycloak_browser_test = text('apps/web/test/native/real-keycloak.native.spec.ts')
 for required in [
     "code_challenge_method')).toBe('S256')",

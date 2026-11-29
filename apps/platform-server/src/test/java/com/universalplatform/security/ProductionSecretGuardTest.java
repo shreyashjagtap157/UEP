@@ -110,10 +110,21 @@ class ProductionSecretGuardTest {
     }
 
     @Test
+    void productionOidcConfigurationRequiresANonblankApiAudience() {
+        MockEnvironment environment = validProductionEnvironment()
+                .withProperty("platform.security.oidc.audience", " ");
+
+        assertThatThrownBy(() -> ProductionSecretGuard.validateProductionOidcConfiguration(environment))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("OIDC_AUDIENCE");
+    }
+
+    @Test
     void acceptsStrongSecretsAndSecureProductionConnectionSettings() {
         MockEnvironment environment = validProductionEnvironment();
 
         ProductionSecretGuard.validateProductionSecrets(environment);
+        ProductionSecretGuard.validateProductionOidcConfiguration(environment);
         assertThat(environment.getProperty("spring.datasource.password")).isNotBlank();
     }
 
@@ -127,6 +138,7 @@ class ProductionSecretGuardTest {
                         "https://identity.example.test/realms/education")
                 .withProperty("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
                         "https://identity.example.test/realms/education/protocol/openid-connect/certs")
+                .withProperty("platform.security.oidc.audience", "uep-api")
                 .withProperty("platform.live-learning.livekit.url", "wss://livekit.example.test")
                 .withProperty("platform.live-learning.livekit.api-url", "https://livekit.example.test")
                 .withProperty("platform.recording.playback-secret", "playback-key-2026-0123456789abcdef")
