@@ -285,9 +285,11 @@ checks.update({
         and "Invoke-RestMethod -Method Get -Uri 'http://127.0.0.1:8080/api/v1/me'" in launcher
         and "direct unauthenticated API returned HTTP 401" in launcher
     ),
-    "SQLite launcher disables background workers in the actual Spring Boot process": (
-        "set PLATFORM_BACKGROUND_WORKERS_ENABLED=false" in launcher
-        and "-Dspring-boot.run.arguments=--platform.background-workers.enabled=false" in launcher
+    "SQLite LocalNative and local Keycloak launch profiles disable background workers in the actual Spring Boot process": (
+        launcher.count("set PLATFORM_BACKGROUND_WORKERS_ENABLED=false") >= 2
+        and "'set SPRING_PROFILES_ACTIVE=local-sqlite,local-keycloak'" in launcher
+        and "'set SPRING_PROFILES_ACTIVE=local-sqlite,local-native'" in launcher
+        and "'set SPRING_PROFILES_ACTIVE=local-keycloak'" in launcher
     ),
     "launcher validates the persisted owner, role and tenant through the Vite proxy before saving local state": (
         "function Test-LocalApiProxy" in launcher
@@ -368,12 +370,21 @@ checks.update({
         and launcher.find("if (-not $java) { throw 'A full JDK 21 or later") < launcher.find("$javaRuntimeText = (& $java -version")
         and launcher.find("if (-not $java) { throw 'A full JDK 21 or later") < launcher.find("$javaCompilerText = (& $javaCompiler -version")
     ),
+    "Keycloak uses an independent JDK 25+ without changing the backend Java 21 toolchain": (
+        "function Ensure-KeycloakJava" in launcher
+        and "Find-JavaAtLeast 25" in launcher
+        and "$script:KeycloakJavaHome" in launcher
+        and "[Environment]::SetEnvironmentVariable('JAVA_HOME', $script:KeycloakJavaHome, 'Process')" in launcher
+        and "[Environment]::SetEnvironmentVariable('JAVA_HOME', $previousJavaHome, 'Process')" in launcher
+        and "-Dmaven.compiler.release=21 clean compile" in launcher
+    ),
     "Windows backend launch pins matching JDK tools and performs a clean Java 21 compile": (
         "set \"JAVA_HOME=" in launcher
         and "set \"PATH=" in launcher
         and "java -version" in launcher
         and "javac -version" in launcher
-        and "'-version')" in launcher
+        and "Maven runtime" in launcher
+        and "$MavenCmd" in launcher
         and "-Dmaven.compiler.release=21 clean compile" in launcher
         and "verify-java-class-version.ps1" in launcher
         and "-ExpectedMajor 65" in launcher
