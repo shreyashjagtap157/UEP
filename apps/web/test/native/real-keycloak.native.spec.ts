@@ -65,6 +65,16 @@ test('local Keycloak: OIDC authorization-code PKCE login resolves the database-b
   expect(identityHeaders.authorization).toMatch(/^Bearer /)
   expect(identityHeaders['x-uep-local-auth']).toBeUndefined()
 
+  const encodedPayload = identityHeaders.authorization?.split('.')[1]
+  expect(encodedPayload).toBeTruthy()
+  const tokenClaims = JSON.parse(Buffer.from(encodedPayload ?? '', 'base64url').toString('utf8')) as {
+    aud?: string | string[]
+    tenant_id?: string
+  }
+  const audiences = Array.isArray(tokenClaims.aud) ? tokenClaims.aud : [tokenClaims.aud]
+  expect(audiences).toContain('uep-api')
+  expect(tokenClaims.tenant_id).toBe('b1b2789e-9b87-4c9d-a6f7-6f5d7e8a1d44')
+
   expect(authorizationRequest?.searchParams.get('client_id')).toBe('platform-web')
   expect(authorizationRequest?.searchParams.get('response_type')).toBe('code')
   expect(authorizationRequest?.searchParams.get('code_challenge_method')).toBe('S256')

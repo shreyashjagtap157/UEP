@@ -43,7 +43,7 @@ The imported realm contains one local owner:
 - UEP tenant: `uep-keycloak-local`
 - UEP role: `Organization Owner`
 
-The realm's `tenant_id` user attribute is mapped into the ID/access/userinfo tokens. The backend bootstraps the matching local tenant, OIDC-subject user, active membership and Organization Owner assignment. A mismatched or inactive reserved tenant is rejected rather than silently remapped or reactivated.
+The realm's `tenant_id` user attribute is mapped into the ID/access/userinfo tokens. A dedicated access-token audience mapper adds `uep-api` to the access token (not the ID token). The backend validates the signing key, exact issuer, token time claims, `uep-api` audience and fixed local `tenant_id` before establishing request tenant context. It then bootstraps the matching local tenant, OIDC-subject user, active membership and Organization Owner assignment. A mismatched or inactive reserved tenant is rejected rather than silently remapped or reactivated.
 
 To display the generated administrator and owner passwords intentionally, open a **separate** PowerShell window and run:
 

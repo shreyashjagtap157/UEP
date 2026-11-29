@@ -12,5 +12,8 @@ spring:
           jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/education/protocol/openid-connect/certs}
 
 platform:
+  security:
+    oidc:
+      audience: uep-api
   background-workers:
     enabled: ${PLATFORM_BACKGROUND_WORKERS_ENABLED:false}

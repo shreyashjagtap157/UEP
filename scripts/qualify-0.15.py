@@ -71,6 +71,8 @@ for required in [
     'OIDC_ISSUER_URI:http://localhost:8081/realms/education',
     'OIDC_JWK_SET_URI:http://localhost:8081/realms/education/protocol/openid-connect/certs',
     'platform:',
+    '  security:',
+    '      audience: uep-api',
     '  background-workers:',
 ]:
     if required not in local_keycloak_profile:
@@ -121,12 +123,47 @@ else:
     if owner is None or owner.get('attributes', {}).get('tenant_id') != ['b1b2789e-9b87-4c9d-a6f7-6f5d7e8a1d44']:
         errors.append('local Keycloak owner tenant claim does not match the local backend bootstrap')
 
+    audience_mapper = next((mapper for mapper in local_client.get('protocolMappers', [])
+                            if mapper.get('protocolMapper') == 'oidc-audience-mapper'
+                            and mapper.get('name') == 'uep-api-audience'), None)
+    if audience_mapper is None:
+        errors.append('local Keycloak access tokens must include the dedicated UEP API audience mapper')
+    else:
+        audience_config = audience_mapper.get('config', {})
+        if audience_config.get('included.custom.audience') != 'uep-api':
+            errors.append('local Keycloak audience mapper must target uep-api')
+        if audience_config.get('access.token.claim') != 'true' or audience_config.get('id.token.claim') != 'false':
+            errors.append('UEP API audience must be emitted in access tokens only')
+
+local_jwt_decoder = text('apps/platform-server/src/main/java/com/universalplatform/security/LocalKeycloakJwtDecoderConfiguration.java')
+for required in [
+    '@Profile("local-keycloak")',
+    'NimbusJwtDecoder.withJwkSetUri',
+    'JwtValidators.createDefaultWithIssuer',
+    'DelegatingOAuth2TokenValidator',
+    'jwt.getAudience().contains(expectedAudience)',
+    'LocalKeycloakTenantBootstrapService.TENANT_ID.toString()',
+]:
+    if required not in local_jwt_decoder:
+        errors.append(f'local Keycloak JWT decoder is missing required issuer/audience/tenant validation: {required}')
+local_jwt_test = text('apps/platform-server/src/test/java/com/universalplatform/security/LocalKeycloakJwtDecoderConfigurationTest.java')
+for required in [
+    'acceptsTokensForTheExpectedApiAudienceAndLocalTenant',
+    'rejectsTokensForAnotherAudience',
+    'rejectsTokensForAnotherTenant',
+    'rejectsTokensFromAnotherIssuer',
+]:
+    if required not in local_jwt_test:
+        errors.append(f'missing local Keycloak JWT validator regression: {required}')
+
 local_keycloak_browser_test = text('apps/web/test/native/real-keycloak.native.spec.ts')
 for required in [
     "code_challenge_method')).toBe('S256')",
     "code_challenge')).toMatch(",
     "response_type')).toBe('code')",
     'Organization Owner',
+    "audiences).toContain('uep-api')",
+    "tokenClaims.tenant_id).toBe('b1b2789e-9b87-4c9d-a6f7-6f5d7e8a1d44')",
 ]:
     if required not in local_keycloak_browser_test:
         errors.append(f'missing Keycloak OIDC browser acceptance assertion: {required}')
