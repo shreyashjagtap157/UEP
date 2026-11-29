@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 2026-11-28
+## Unreleased — 2026-11-29
 
 ### Fixed
 - made root `startuep.ps1` a thin compatibility wrapper; retained `LocalNative` as the default and replaced retired implicit Keycloak startup/default credentials with an explicit generated-credential `-IdentityProvider Keycloak` workflow;
@@ -19,6 +19,7 @@
 
 ### Verification
 - [UEP CI #1385](https://github.com/shreyashjagtap157/UEP/actions/runs/46112848647) completed **7/7 jobs successfully** on source commit [`b5d7034`](https://github.com/shreyashjagtap157/UEP/commit/b5d7034f13d83022115121c4b21848e68ed91a54). The docs-only commit containing this entry has its own subsequent CI run.
+- [UEP CI #1392](https://github.com/shreyashjagtap157/UEP/actions/runs/46256768952) completed **7/7 jobs successfully** on exact source commit [`586e197`](https://github.com/shreyashjagtap157/UEP/commit/586e197c553dff5ca5622b29fcd800e327e39e95). This includes native Windows Keycloak startup and OIDC Authorization Code + PKCE browser qualification, LocalNative/Offline Demo browser regression, PostgreSQL 17.11/18.4 backend qualification, API and Keycloak OCI ARM64 smoke tests, vulnerability scan and repository-policy checks.
 
 
 
