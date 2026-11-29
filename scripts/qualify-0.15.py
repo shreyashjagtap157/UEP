@@ -70,7 +70,8 @@ for required in [
     'address: 127.0.0.1',
     'OIDC_ISSUER_URI:http://localhost:8081/realms/education',
     'OIDC_JWK_SET_URI:http://localhost:8081/realms/education/protocol/openid-connect/certs',
-    'platform.background-workers:',
+    'platform:',
+    '  background-workers:',
 ]:
     if required not in local_keycloak_profile:
         errors.append(f'local Keycloak profile is missing its loopback OIDC contract: {required}')
