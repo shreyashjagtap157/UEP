@@ -134,6 +134,18 @@ launcher = text('scripts/Start-UEP.ps1')
 if 'keycloak-26.8.2.zip' not in launcher or '321ffee62ec28fab18fe885d8cd62cc814edce72a35cd062dc81b504c1a406b3' not in launcher:
     errors.append('local Keycloak installer must pin and verify the official 26.8.2 archive SHA-256')
 for required in [
+    'JAVA_HOME_21_X64',
+    'if ($javaMajor -ne 21 -or $javaMajor -ne $javacMajor)',
+    'JAVA_HOME_25_X64',
+    'newer JDKs are not compatible',
+    'BUILD FAILURE',
+    'APPLICATION FAILED TO START',
+]:
+    if required not in launcher:
+        errors.append(f'local Keycloak must keep Java 21 preview compilation separate from its JDK 25 runtime: {required}')
+if "set-default: false" not in text('.github/workflows/ci.yml')[text('.github/workflows/ci.yml').find("java-version: '25'") - 200:text('.github/workflows/ci.yml').find("java-version: '25'") + 200]:
+    errors.append('the Windows OIDC CI setup must install JDK 25 without overriding the JDK 21 default toolchain')
+for required in [
     'Add-Member -NotePropertyName KeycloakAdminPassword',
     'Add-Member -NotePropertyName KeycloakOwnerPassword',
 ]:

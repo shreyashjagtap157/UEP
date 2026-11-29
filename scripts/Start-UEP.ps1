@@ -153,6 +153,13 @@ function Invoke-WingetInstall([string]$PackageId, [string]$DisplayName, [switch]
 }
 function Find-Java {
     $candidates = New-Object System.Collections.Generic.List[string]
+    foreach ($homeVariable in @('JAVA_HOME_21_X64', 'JAVA_HOME_21', 'JAVA_HOME')) {
+        $javaHome = [Environment]::GetEnvironmentVariable($homeVariable, 'Process')
+        if (-not [string]::IsNullOrWhiteSpace($javaHome)) {
+            $candidate = Join-Path $javaHome 'bin\java.exe'
+            if (Test-Path $candidate) { $candidates.Add($candidate) }
+        }
+    }
     $cmd = Get-Command 'java.exe' -ErrorAction SilentlyContinue
     if ($cmd) { $candidates.Add($cmd.Source) }
     foreach ($root in @('C:\Program Files\Eclipse Adoptium', 'C:\Program Files\Microsoft', 'C:\Program Files\Java')) {
@@ -176,11 +183,12 @@ function Find-Java {
         if (-not $javaMatch.Success -or -not $javacMatch.Success) { continue }
         $javaMajor = [int]$javaMatch.Groups['major'].Value
         $javacMajor = [int]$javacMatch.Groups['major'].Value
-        if ($javaMajor -lt 21 -or $javaMajor -ne $javacMajor) { continue }
+        # The UEP build compiles Java 21 preview features. JDK 25 with --release 21
+        # is not a compatible toolchain even though it is newer.
+        if ($javaMajor -ne 21 -or $javaMajor -ne $javacMajor) { continue }
         $compatibleCandidates.Add([pscustomobject]@{ Path = $candidate; Major = $javaMajor })
     }
-    # Prefer JDK 21 for the project's Java 21 baseline; newer full JDKs are a fallback.
-    $selected = $compatibleCandidates | Sort-Object @{ Expression = { if ($_.Major -eq 21) { 0 } else { 1 } } }, @{ Expression = { $_.Major } } | Select-Object -First 1
+    $selected = $compatibleCandidates | Sort-Object -Property Path | Select-Object -First 1
     if ($selected) { return $selected.Path }
     return $null
 }
@@ -191,7 +199,7 @@ function Ensure-Java {
         Refresh-Path
         $java = Find-Java
     }
-    if (-not $java) { throw 'A full JDK 21 or later (java.exe and javac.exe) is required. Install Eclipse Temurin JDK 21 from https://adoptium.net/temurin/releases/?version=21, then reopen PowerShell and rerun this launcher.' }
+    if (-not $java) { throw 'A full JDK 21 (java.exe and javac.exe) is required for the Java 21 preview build; newer JDKs are not compatible with --release 21 --enable-preview. Install Eclipse Temurin JDK 21 from https://adoptium.net/temurin/releases/?version=21, then reopen PowerShell and rerun this launcher.' }
     $javaRuntimeText = (& $java -version 2>&1 | Out-String)
     $javaCompiler = Join-Path (Split-Path $java -Parent) 'javac.exe'
     $javaCompilerText = (& $javaCompiler -version 2>&1 | Out-String)
@@ -202,16 +210,19 @@ function Ensure-Java {
     if (-not (Test-Path $javac)) { throw 'The selected Java installation is missing javac.exe; install a full JDK, not a JRE.' }
     $env:JAVA_HOME = $script:JavaHome
     $env:Path = (Join-Path $script:JavaHome 'bin') + ';' + $env:Path
-    Write-Status 'Java' 'OK — full JDK 21+ (java and javac)' Green
+    Write-Status 'Java' 'OK — full JDK 21 (java and javac; preview-compatible toolchain)' Green
 }
 function Find-JavaAtLeast([int]$MinimumMajor) {
     $candidates = @()
+    foreach ($homeVariable in @('JAVA_HOME_25_X64', 'JAVA_HOME_25', 'JAVA_HOME_25_ARM64', 'JAVA_HOME')) {
+        $javaHome = [Environment]::GetEnvironmentVariable($homeVariable, 'Process')
+        if (-not [string]::IsNullOrWhiteSpace($javaHome)) {
+            $candidate = Join-Path $javaHome 'bin\java.exe'
+            if (Test-Path $candidate) { $candidates += $candidate }
+        }
+    }
     $command = Get-Command 'java.exe' -ErrorAction SilentlyContinue
     if ($command) { $candidates += $command.Source }
-    if ($env:JAVA_HOME) {
-        $candidate = Join-Path $env:JAVA_HOME 'bin\java.exe'
-        if (Test-Path $candidate) { $candidates += $candidate }
-    }
     foreach ($root in @('C:\Program Files\Eclipse Adoptium', 'C:\Program Files\Microsoft', 'C:\Program Files\Java')) {
         if (Test-Path $root) {
             foreach ($directory in Get-ChildItem $root -Directory -ErrorAction SilentlyContinue) {
@@ -732,6 +743,15 @@ function Wait-ForHttp([string]$Url, [int]$TimeoutSeconds = 120, [string]$Name = 
                 if (Test-Path $managedEntry.Log) { Get-Content $managedEntry.Log -Tail 100 }
                 if (Test-Path $managedEntry.ErrorLog) { Get-Content $managedEntry.ErrorLog -Tail 60 }
                 return $false
+            }
+            if (Test-Path $managedEntry.Log) {
+                $recentOutput = Get-Content -LiteralPath $managedEntry.Log -Tail 80 | Out-String
+                if ($recentOutput -match '(?m)^\[ERROR\] (COMPILATION ERROR|BUILD FAILURE)|APPLICATION FAILED TO START') {
+                    Write-Status $Name ("FAILED — managed process '" + $managedName + "' reported a build/startup failure") Red
+                    Get-Content -LiteralPath $managedEntry.Log -Tail 100
+                    if (Test-Path $managedEntry.ErrorLog) { Get-Content -LiteralPath $managedEntry.ErrorLog -Tail 60 }
+                    return $false
+                }
             }
         }
         try {

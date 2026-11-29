@@ -366,17 +366,31 @@ checks.update({
         and "preserving local credentials and database files" in launcher
     ),
     "missing JDK is rejected before running java or javac diagnostics": (
-        launcher.find("if (-not $java) { throw 'A full JDK 21 or later") >= 0
-        and launcher.find("if (-not $java) { throw 'A full JDK 21 or later") < launcher.find("$javaRuntimeText = (& $java -version")
-        and launcher.find("if (-not $java) { throw 'A full JDK 21 or later") < launcher.find("$javaCompilerText = (& $javaCompiler -version")
+        launcher.find("if (-not $java) { throw 'A full JDK 21 (") >= 0
+        and launcher.find("if (-not $java) { throw 'A full JDK 21 (") < launcher.find("$javaRuntimeText = (& $java -version")
+        and launcher.find("if (-not $java) { throw 'A full JDK 21 (") < launcher.find("$javaCompilerText = (& $javaCompiler -version")
     ),
-    "Keycloak uses an independent JDK 25+ without changing the backend Java 21 toolchain": (
+    "Keycloak uses an independent JDK 25+ without changing the backend Java 21 preview toolchain": (
         "function Ensure-KeycloakJava" in launcher
         and "Find-JavaAtLeast 25" in launcher
+        and "JAVA_HOME_25_X64" in launcher
         and "$script:KeycloakJavaHome" in launcher
         and "[Environment]::SetEnvironmentVariable('JAVA_HOME', $script:KeycloakJavaHome, 'Process')" in launcher
         and "[Environment]::SetEnvironmentVariable('JAVA_HOME', $previousJavaHome, 'Process')" in launcher
         and "-Dmaven.compiler.release=21 clean compile" in launcher
+    ),
+    "backend preview compilation selects a full JDK 21 and rejects newer JDKs": (
+        "JAVA_HOME_21_X64" in launcher
+        and "if ($javaMajor -ne 21 -or $javaMajor -ne $javacMajor)" in launcher
+        and "--release 21 --enable-preview" in launcher
+        and "newer JDKs are not compatible" in launcher
+        and "JAVA_HOME_25_X64" in launcher
+    ),
+    "managed backend readiness fails fast on Maven compilation or application startup errors": (
+        "BUILD FAILURE" in launcher
+        and "COMPILATION ERROR" in launcher
+        and "APPLICATION FAILED TO START" in launcher
+        and "reported a build/startup failure" in launcher
     ),
     "Windows backend launch pins matching JDK tools and performs a clean Java 21 compile": (
         "set \"JAVA_HOME=" in launcher
@@ -390,6 +404,7 @@ checks.update({
         and "-ExpectedMajor 65" in launcher
         and "-Dmaven.compiler.release=21 spring-boot:run" in launcher
         and "<maven.compiler.release>21</maven.compiler.release>" in pom
+        and "set-default: false" in workflow[workflow.find("java-version: '25'") - 200:workflow.find("java-version: '25'") + 200]
     ),
     "Java class-version verifier validates grading package-info and all generated classes": (
         "com\\universalplatform\\grading\\package-info.class" in class_version_verifier

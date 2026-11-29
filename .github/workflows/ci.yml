@@ -620,6 +620,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          set-default: false
 
       - name: Start native Keycloak and qualify local OIDC authorization-code PKCE
         if: success()

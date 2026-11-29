@@ -23,8 +23,8 @@ For a paired Real + Offline Demo presentation:
 
 The first run:
 
-1. Checks the standard UEP prerequisites (Node.js 22.22+, JDK 21+, Maven 3.9+).
-2. Installs or locates a separate full JDK 25+ for Keycloak. The backend remains compiled with `maven.compiler.release=21`; the Keycloak runtime does not change the backend bytecode baseline.
+1. Checks the standard UEP prerequisites (Node.js 22.22+, full JDK 21, Maven 3.9+). JDK 21 is mandatory for the backend because it compiles Java 21 preview features with `--release 21`.
+2. Installs or locates a separate full JDK 25+ for Keycloak, preferring `JAVA_HOME_25_X64` when supplied by a toolchain manager. The backend independently selects JDK 21 through `JAVA_HOME_21_X64` or an installed JDK 21; JDK 25 is never used to compile the Java 21 preview backend.
 3. Downloads the official Keycloak 26.8.2 Windows ZIP to the ignored `.uep-local/tools` directory and verifies the pinned SHA-256 before extraction.
 4. Copies this directory's `education-realm.json` to Keycloak's `data/import` directory.
 5. Generates separate random Keycloak administrator and UEP owner passwords, stores them in the ACL-protected LocalAppData UEP state, and supplies them to the Keycloak process through environment variables (not command-line arguments or committed realm secrets).

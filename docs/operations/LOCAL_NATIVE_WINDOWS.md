@@ -36,7 +36,7 @@ For `Real`, `Both` or `Presentation`:
 
 - x64 Windows with PowerShell 5.1 or PowerShell 7.
 - Node.js 22.22.0+ with npm.
-- A **full JDK 21+**, including both `java.exe` and `javac.exe` (a JRE is insufficient).
+- A **full JDK 21**, including both `java.exe` and `javac.exe` (a JRE is insufficient). The backend uses Java 21 preview features with `--release 21`, so JDK 25 cannot compile it.
 - Maven 3.9+.
 - SQLite mode is the default and does not require PostgreSQL, psql, a PostgreSQL service, containers or a cloud database.
 - PostgreSQL 17 or 18 is optional and selected explicitly with `-Database PostgreSQL`.
@@ -47,7 +47,7 @@ For `Real`, `Both` or `Presentation`:
 
 ### First-run dependency installation
 
-The launcher can install missing Node.js LTS and Eclipse Temurin JDK 21 through WinGet. When `-IdentityProvider Keycloak` is selected, it also provisions a separate Eclipse Temurin JDK 25+ and downloads the official Keycloak 26.8.2 Windows ZIP into the ignored `.uep-local/tools` folder, verifying its official SHA-256 before extraction. Maven 3.10.0 is downloaded into the same ignored tools folder and its SHA-512 is verified. The launcher runs `npm ci` from the checked-in lockfile, and Maven downloads backend dependencies from configured repositories.
+The launcher can install missing Node.js LTS and Eclipse Temurin JDK 21 through WinGet. Backend compilation deliberately selects JDK 21 exactly because this project compiles Java 21 preview features. When `-IdentityProvider Keycloak` is selected, it also provisions a separate Eclipse Temurin JDK 25+ and downloads the official Keycloak 26.8.2 Windows ZIP into the ignored `.uep-local/tools` folder, verifying its official SHA-256 before extraction. Maven 3.10.0 is downloaded into the same ignored tools folder and its SHA-512 is verified. The launcher runs `npm ci` from the checked-in lockfile, and Maven downloads backend dependencies from configured repositories.
 
 If Node.js is installed but older than 22.22.0, the launcher attempts a WinGet upgrade and checks the installed version again. If a system Maven is older than 3.9, the launcher uses the verified local Maven distribution instead. Java discovery requires a JDK, not only a `java.exe` runtime.
 
@@ -115,7 +115,7 @@ Use PostgreSQL only when it is installed and intentionally selected. The Postgre
 
 ### Java bytecode/runtime consistency
 
-The backend Maven project targets Java 21 bytecode (`maven.compiler.release=21`). The Windows launcher selects one full JDK whose `java.exe` and `javac.exe` major versions match (preferring JDK 21), pins that JDK in the backend command file, and records `java -version`, `javac -version` and `mvn -version` in the Backend log. Before Spring Boot starts, it runs `mvn -B -Dmaven.compiler.release=21 clean compile`, then `scripts/verify-java-class-version.ps1` checks that `com/universalplatform/grading/package-info.class` is major 65 and that no class under `target/classes` is newer than major 65. Only after that check passes does it run `spring-boot:run` with the same JDK and release property.
+The backend Maven project compiles Java 21 preview features (`maven.compiler.release=21` plus `--enable-preview`), so its compiler and runtime must be JDK 21 exactly; a newer JDK with `--release 21 --enable-preview` is rejected by `javac`. The launcher checks `JAVA_HOME_21_X64`, then other JDK 21 locations, and rejects mismatched or newer toolchains. Keycloak 26.8.2 separately uses JDK 25+, discovered through `JAVA_HOME_25_X64` (or an installed JDK 25+); this does not alter the backend's JDK 21 `JAVA_HOME`/`PATH`. The launcher pins the backend JDK in its command file and records `java -version`, `javac -version` and `mvn -version` in the Backend log. Before Spring Boot starts, it runs `mvn -B -Dmaven.compiler.release=21 clean compile`, then `scripts/verify-java-class-version.ps1` checks that `com/universalplatform/grading/package-info.class` is major 65 and that no class under `target/classes` is newer than major 65. Only after that check passes does it run `spring-boot:run` with the same JDK and release property.
 
 If you see `UnsupportedClassVersionError` reporting `67.0` while Java supports only `65.0`, the offending output was compiled for Java 23 and is too new for Java 21. Use the repository launcher rather than a stale IDE output/run configuration. The launcher removes backend `target` output with Maven's `clean` phase, recompiles it to Java 21 bytecode, and reports the exact incompatible class paths if any remain. This clean build does **not** remove `.uep-local/uep-local.sqlite`, existing local API data or protected launcher state.
 

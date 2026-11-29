@@ -29,11 +29,11 @@
 ### Optional local Keycloak OIDC implementation — acceptance pending
 
 - `-IdentityProvider Keycloak` is an opt-in native Windows path; `LocalNative` remains the default. The two Spring identity profiles are mutually exclusive, and both are rejected under `prod` / `production`.
-- The launcher downloads the official Keycloak 26.8.2 distribution, verifies the pinned archive SHA-256, and runs it on `127.0.0.1:8081` with a separate JDK 25+ runtime. Spring Boot remains on the Java 21 bytecode baseline.
+- The launcher downloads the official Keycloak 26.8.2 distribution, verifies the pinned archive SHA-256, and runs it on `127.0.0.1:8081` with a separate JDK 25+ runtime. The backend requires JDK 21 exactly because it uses Java 21 preview features with `--release 21`; the launcher now selects the JDKs separately and CI installs JDK 25 without changing the default JDK 21 toolchain.
 - The local `education` realm has one public `platform-web` client using Authorization Code + PKCE S256; implicit/password grants are disabled. A generated local `uep-owner` account carries the fixed `tenant_id` claim that the backend bootstrap resolves to the reserved local tenant and Organization Owner membership.
 - Administrator and owner passwords are generated locally and saved in the ACL-protected `%LOCALAPPDATA%\UEP\local-native\state.json`; that file is not DPAPI-encrypted. The explicit `scripts/Show-UEP-LocalKeycloakCredentials.ps1` helper displays them on demand. Keycloak uses a separate dev-file store; it never shares the UEP SQLite or PostgreSQL database.
 - `infra/compose.yaml` also exposes an optional Keycloak 26.8.2 service, requires externally supplied credentials, and binds its host port to loopback. `infra/keycloak/README.md` documents native and Compose operation, import semantics and reset boundaries.
-- New backend bootstrap integration and Windows Playwright OIDC tests are present. **The new Keycloak run path is not yet considered verified** until the exact-head CI run completes its local Keycloak startup, PKCE browser login and backend tenant/role assertions. Target-workstation acceptance remains outstanding.
+- New backend bootstrap integration and Windows Playwright OIDC tests are present. CI #1391 proved the Keycloak server and realm import start successfully but exposed a Java toolchain-selection error when JDK 25 replaced the backend JDK 21 preview compiler. The next exact-head run must verify JDK separation, Keycloak startup, PKCE browser login and tenant/role assertions. Target-workstation acceptance remains outstanding.
 
 ### Design and application status
 
