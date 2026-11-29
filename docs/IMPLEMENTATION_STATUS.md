@@ -5,10 +5,10 @@
 ### Repository and evidence boundary
 
 - Repository: https://github.com/shreyashjagtap157/UEP; default branch: `main`.
-- Exact source baseline: [`586e197`](https://github.com/shreyashjagtap157/UEP/commit/586e197c553dff5ca5622b29fcd800e327e39e95) (`fix(identity): isolate Java 21 backend and Keycloak JDK 25`).
+- Exact source baseline: [`6d734fa`](https://github.com/shreyashjagtap157/UEP/commit/6d734fad8d2f582d59d39c10b74f19e087faa1a8) (`test(identity): fix JWT fixture and document realm update`).
 - Version: `0.15.0.0-SNAPSHOT`; this is not a stable release.
 - PR [#38](https://github.com/shreyashjagtap157/UEP/pull/38) merged on 23 November 2026. Its product UI, Offline Demo personas, navigation, messaging and session work are on `main`.
-- Exact-head [UEP CI #1392](https://github.com/shreyashjagtap157/UEP/actions/runs/46256768952) completed **7/7 jobs successfully** on `586e197`. This is the first recorded green exact-head run that includes the native Keycloak OIDC browser qualification.
+- Exact-head [UEP CI #1395](https://github.com/shreyashjagtap157/UEP/actions/runs/46260590496) completed **7/7 jobs successfully** on `6d734fa`. It verifies the local Keycloak API-audience/tenant contract end to end in the Windows browser test and runs both PostgreSQL backend matrices through packaged-server health smoke.
 - GitHub reported `main` as unprotected during this refresh. Do not infer required checks or branch protection from a successful workflow.
 - The target Windows workstation was not exercised in this session. GitHub-hosted Windows CI is not workstation acceptance.
 
@@ -26,9 +26,11 @@
 - The launcher downloads the pinned Keycloak 26.8.2 distribution and verifies its SHA-256 before use. Keycloak uses a separate JDK 25+ runtime; the Spring backend requires **JDK 21 exactly** because it compiles Java 21 preview features with `--release 21`.
 - The launcher selects the backend and Keycloak Java runtimes independently. Windows CI installs JDK 25 without replacing the JDK 21 default used by the backend.
 - The isolated `education` realm has one public `platform-web` client using Authorization Code + PKCE S256. Implicit and password grants are disabled. The local `uep-owner` account carries a fixed `tenant_id` claim; the backend bootstrap maps it to the reserved local tenant and Organization Owner membership.
+- The client has a dedicated audience mapper that adds `uep-api` to access tokens only. The local Nimbus JWT decoder validates the signing key, exact issuer, token time claims, expected API audience and exact reserved `tenant_id`; backend tests reject a wrong issuer, audience or tenant.
+- Existing developer Keycloak stores do not receive edited realm-export changes automatically. `infra/keycloak/README.md` now documents how to add the audience mapper to an existing `education` realm without deleting user/session data.
 - Generated Keycloak administrator and owner passwords are stored in the ACL-protected `%LOCALAPPDATA%\UEP\local-native\state.json`. This file is **not DPAPI-encrypted**. The explicit `scripts/Show-UEP-LocalKeycloakCredentials.ps1` helper displays credentials on demand. Keycloak's dev-file store is separate from UEP SQLite/PostgreSQL.
 - Local command: `.\startuep.ps1 -Mode Real -Database SQLite -IdentityProvider Keycloak`. Credential helper: `.\scripts/Show-UEP-LocalKeycloakCredentials.ps1`.
-- CI #1392's Windows job successfully completed the native LocalNative Real + Demo SQLite browser test, the Offline Demo role/workflow regression, and **native Keycloak startup plus OIDC Authorization Code + PKCE browser qualification**. Backend bootstrap integration tests and static realm/launcher qualification also passed within the full workflow.
+- CI #1395's Windows job successfully completed the native LocalNative Real + Demo SQLite browser test, the Offline Demo role/workflow regression, and **native Keycloak startup plus OIDC Authorization Code + PKCE browser qualification**, including the `uep-api` audience and fixed tenant assertions. Backend bootstrap integration tests, four JWT validator unit cases, and static realm/launcher qualification also passed within the full workflow.
 - This is CI acceptance, not independent review of the target workstation, security certification, or production Keycloak readiness.
 
 ### Design and application status
@@ -40,7 +42,7 @@
 ### Backend, storage and CI evidence
 
 - Storage regression coverage includes failed upload initiation cleanup/rollback, truncated/missing staging files, quota release, recovery limited to uncommitted trailing bytes and rejection of files shorter than committed offsets.
-- CI #1392 verified PostgreSQL **17.11 and 18.4** backend matrices. The backend jobs passed Maven verification, UUIDv7 migration callback, least-privilege checks and native/OCI ARM64 API image build and smoke checks.
+- CI #1395 verified PostgreSQL **17.11 and 18.4** backend matrices. The backend jobs passed Maven verification, UUIDv7 migration callback, least-privilege checks and native/OCI ARM64 API image build and smoke checks.
 - The Keycloak staging-container job passed both its optimized container build and OCI ARM64 image smoke test.
 - The web job passed lint, demo workflow tests, native Playwright discovery validation and the build under the real OIDC production contract. The vulnerability scan and repository-policy qualification also passed.
 - Springdoc/Swagger remain disabled by default and explicitly enabled only in the local-native profile; protected API operations remain protected.

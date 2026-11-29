@@ -11,6 +11,8 @@
 - added the mutually exclusive `local-keycloak` backend profile, database-backed owner/role bootstrap, OIDC browser test and CI acceptance path;
 - corrected first-run Keycloak state migration to add missing credential properties safely under PowerShell strict mode;
 - separated the exact Java 21 preview backend toolchain from Keycloak's JDK 25 runtime and made backend build-readiness fail fast on compilation errors;
+- validated local Keycloak access tokens against the dedicated `uep-api` audience, exact issuer/time claims and reserved tenant; added validator and live-browser claim regressions;
+- corrected JWT test fixtures to include required JOSE headers and documented the safe audience-mapper update for existing local Keycloak realms;
 
 ### Documentation and traceability
 - reconciled implementation status with merged PR #38, dark-first semantic tokens, Offline Demo persona/session boundaries, SQLite-default local topology and current CI;
@@ -20,6 +22,7 @@
 ### Verification
 - [UEP CI #1385](https://github.com/shreyashjagtap157/UEP/actions/runs/46112848647) completed **7/7 jobs successfully** on source commit [`b5d7034`](https://github.com/shreyashjagtap157/UEP/commit/b5d7034f13d83022115121c4b21848e68ed91a54). The docs-only commit containing this entry has its own subsequent CI run.
 - [UEP CI #1392](https://github.com/shreyashjagtap157/UEP/actions/runs/46256768952) completed **7/7 jobs successfully** on exact source commit [`586e197`](https://github.com/shreyashjagtap157/UEP/commit/586e197c553dff5ca5622b29fcd800e327e39e95). This includes native Windows Keycloak startup and OIDC Authorization Code + PKCE browser qualification, LocalNative/Offline Demo browser regression, PostgreSQL 17.11/18.4 backend qualification, API and Keycloak OCI ARM64 smoke tests, vulnerability scan and repository-policy checks.
+- [UEP CI #1395](https://github.com/shreyashjagtap157/UEP/actions/runs/46260590496) completed **7/7 jobs successfully** on exact source commit [`6d734fa`](https://github.com/shreyashjagtap157/UEP/commit/6d734fad8d2f582d59d39c10b74f19e087faa1a8). This includes live Windows Keycloak OIDC audience/tenant validation, LocalNative and Offline Demo browser regression, both PostgreSQL matrices through packaged-server health, API and Keycloak OCI ARM64 smoke, repository policy and vulnerability scan.
 
 
 

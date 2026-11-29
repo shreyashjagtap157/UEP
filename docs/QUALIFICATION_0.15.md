@@ -1,18 +1,20 @@
 # 0.15.0.0 Reliability and Performance Qualification
 
-## Current evidence boundary — 2026-11-28
+## Current evidence boundary — 2026-11-29
 
-Source baseline: [`b5d7034`](https://github.com/shreyashjagtap157/UEP/commit/b5d7034f13d83022115121c4b21848e68ed91a54); version `0.15.0.0-SNAPSHOT`. PR #38 merged on 23 November 2026.
+Source baseline: [`6d734fa`](https://github.com/shreyashjagtap157/UEP/commit/6d734fad8d2f582d59d39c10b74f19e087faa1a8); version `0.15.0.0-SNAPSHOT`. PR #38 merged on 23 November 2026.
 
-[UEP CI run #1385](https://github.com/shreyashjagtap157/UEP/actions/runs/46112848647) completed **7/7 jobs successfully** on this exact source commit. Jobs: `web`, `vulnerability-scan`, `backend (17.11)`, `backend (18.4)`, `keycloak-staging-container`, `repository-policy`, `windows-local-presentation-smoke`.
+[UEP CI run #1395](https://github.com/shreyashjagtap157/UEP/actions/runs/46260590496) completed **7/7 jobs successfully** on this exact source commit. Jobs: `web`, `vulnerability-scan`, `backend (17.11)`, `backend (18.4)`, `keycloak-staging-container`, `repository-policy`, and `windows-local-presentation-smoke`.
 
 Verified by the run:
-- Web dependency install, lint, unit/workflow tests, Playwright native test discovery and production-contract build.
-- Windows Real + Offline Demo SQLite startup, API/proxy/Swagger/OpenAPI endpoint smoke, native local-auth-to-SQLite browser test and full Offline Demo role/workflow browser regression.
+- Web dependency installation, lint, unit/workflow tests, Playwright native test discovery and production-contract build.
+- Windows Real + Offline Demo SQLite startup; API/proxy/Swagger/OpenAPI endpoint smoke; LocalNative local-auth-to-SQLite browser test; full Offline Demo role/workflow browser regression; and native Keycloak Authorization Code + PKCE login.
+- The Keycloak browser test verifies the access token contains audience `uep-api` and the reserved local `tenant_id`; the authenticated API request succeeds through the local Keycloak decoder, which validates signing keys, issuer/time claims, audience and tenant.
+- The backend `LocalKeycloakJwtDecoderConfigurationTest` passed all four issuer/audience/tenant validator cases on both PostgreSQL matrices.
 - PostgreSQL 17.11 and 18.4 Maven verification, UUIDv7 migration callback, least-privilege runtime grants/function ACLs, native and OCI ARM64 API image build/smoke, certificate-validated PostgreSQL TLS, fresh-database packaged-server startup and health smoke.
-- Keycloak staging-container OCI/ARM64 image build/smoke, repository policy, local deployment/launcher boundary checks, backup/restore safety, load-smoke guards, 0.15 qualification, SBOM generation and OSV scan.
+- Keycloak staging-container optimized build and OCI ARM64 smoke, repository policy, 0.15 qualification, vulnerability scan and SBOM/OSV checks.
 
-This is exact-commit CI evidence on GitHub-hosted runners. It does not establish provider deployment, workstation acceptance, production capacity/SLOs, a completed production recovery drill, WCAG 2.2 AA, independent penetration testing or Production Web GA. `main` was observed unprotected; successful workflow execution does not imply required-check rules.
+This is exact-commit CI evidence on GitHub-hosted runners. It does not establish provider deployment, target-workstation acceptance, production capacity/SLOs, a completed production recovery drill, WCAG 2.2 AA, independent penetration testing or Production Web GA. `main` was observed unprotected; successful workflow execution does not imply required-check rules.
 
 ## Historical evidence boundary — 2026-11-02 (superseded)
 
