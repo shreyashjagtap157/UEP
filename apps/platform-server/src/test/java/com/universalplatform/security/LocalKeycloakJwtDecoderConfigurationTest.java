@@ -44,6 +44,8 @@ class LocalKeycloakJwtDecoderConfigurationTest {
     private static Jwt token(String issuer, List<String> audience, String tenantId) {
         Instant now = Instant.now();
         return Jwt.withTokenValue("local-test-token")
+                .header("alg", "RS256")
+                .header("typ", "JWT")
                 .subject("local-owner")
                 .claim("iss", issuer)
                 .claim("aud", audience)

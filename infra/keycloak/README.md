@@ -85,6 +85,15 @@ This is **local development only**:
 
 The native launcher starts Keycloak with `--import-realm`. Keycloak imports the `education` realm when it is absent; it does **not** replace an already-existing realm with a later edited JSON export. Therefore, changing `education-realm.json` in Git does not automatically update a developer's existing local Keycloak data.
 
+For this API-audience hardening update, an existing local realm must receive one additional protocol mapper before its newly issued access tokens can call the backend:
+
+1. Open the Keycloak Admin Console at `http://localhost:8081/admin/` and select the `education` realm.
+2. Open **Clients → platform-web → Client scopes → platform-web-dedicated → Add mapper → By configuration → Audience** (the exact navigation label may vary slightly with the Keycloak Admin Console layout).
+3. Set the mapper name to `uep-api-audience`, **Included Custom Audience** to `uep-api`, enable **Add to access token**, and leave **Add to ID token** disabled. Save the mapper.
+4. Sign out of UEP and sign in again so the browser receives a fresh access token. Its `aud` claim must include `uep-api`; the native Keycloak browser qualification checks this and the fixed `tenant_id` claim.
+
+Alternatively, when the Keycloak store contains only disposable local development data, use the reset procedure below and allow the launcher to re-import the checked-in realm export. Do not edit the UEP database to resolve a missing audience.
+
 For a normal first-run update, keep the existing local data and use the Keycloak Admin Console to make the desired realm change deliberately. If an intentional disposable development reset is required, export or record any local-only data that must be retained, stop UEP, then delete only the Keycloak development data directory shown above. On the next Keycloak launch the realm is imported again from the checked-in JSON. This destroys the local Keycloak users, sessions and realm-side changes. **Do not delete the UEP SQLite file or PostgreSQL database as part of a Keycloak reset.**
 
 The current local realm is separate from the staging realm export. Do not replace `education-realm-staging.json` or the staging Docker build with this loopback-only realm.
