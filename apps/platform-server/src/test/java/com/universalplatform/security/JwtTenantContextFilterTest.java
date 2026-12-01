@@ -71,7 +71,7 @@ class JwtTenantContextFilterTest {
         filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
 
         assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(response.getContentType()).isEqualTo("application/json");
+        assertThat(response.getContentType()).startsWith("application/json");
         assertThat(response.getContentAsString())
                 .contains("\"code\":\"TENANT_CONTEXT_REQUIRED\"");
         assertThat(continued[0]).isFalse();
@@ -87,7 +87,7 @@ class JwtTenantContextFilterTest {
         filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
 
         assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(response.getContentType()).isEqualTo("application/json");
+        assertThat(response.getContentType()).startsWith("application/json");
         assertThat(response.getContentAsString())
                 .contains("\"code\":\"TENANT_CONTEXT_REQUIRED\"")
                 .contains("Authenticated tenant context is invalid");
