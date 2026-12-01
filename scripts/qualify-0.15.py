@@ -194,6 +194,7 @@ tenant_filter_test = text('apps/platform-server/src/test/java/com/universalplatf
 for required in [
     'establishesAndClearsTenantContextForValidJwt',
     'allowsTenantlessJwtToReachPlatformScopedAuthorization',
+    'rejectsTenantlessJwtWithoutPlatformSuperAdminRole',
     'rejectsMalformedTenantClaimBeforeContinuingTheChain',
     'doesNotTranslateDownstreamIllegalArgumentIntoTenantFailure',
     'resolvesTenantFromApiCredentialPrincipal',
