@@ -46,15 +46,18 @@ class JwtTenantContextFilterTest {
     }
 
     @Test
-    void rejectsJwtWithoutTenantClaimBeforeContinuingTheChain() throws Exception {
+    void allowsTenantlessJwtToReachPlatformScopedAuthorization() throws Exception {
         authenticate(jwt(null, false));
         MockHttpServletResponse response = new MockHttpServletResponse();
         boolean[] continued = {false};
 
-        filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
+        filter.doFilterInternal(request(), response, (req, res) -> {
+            continued[0] = true;
+            assertThat(tenantContext.currentTenantId()).isEmpty();
+        });
 
-        assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(continued[0]).isFalse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(continued[0]).isTrue();
         assertThat(tenantContext.currentTenantId()).isEmpty();
     }
 
@@ -67,6 +70,10 @@ class JwtTenantContextFilterTest {
         filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
 
         assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentType()).isEqualTo("application/json");
+        assertThat(response.getContentAsString())
+                .contains("\"code\":\"TENANT_CONTEXT_REQUIRED\"")
+                .contains("Authenticated tenant context is invalid");
         assertThat(continued[0]).isFalse();
         assertThat(tenantContext.currentTenantId()).isEmpty();
     }
