@@ -193,13 +193,16 @@ for required in [
 tenant_filter_test = text('apps/platform-server/src/test/java/com/universalplatform/security/JwtTenantContextFilterTest.java')
 for required in [
     'establishesAndClearsTenantContextForValidJwt',
-    'rejectsJwtWithoutTenantClaimBeforeContinuingTheChain',
+    'allowsTenantlessJwtToReachPlatformScopedAuthorization',
+    'rejectsTenantlessJwtWithoutPlatformSuperAdminRole',
     'rejectsMalformedTenantClaimBeforeContinuingTheChain',
     'doesNotTranslateDownstreamIllegalArgumentIntoTenantFailure',
     'resolvesTenantFromApiCredentialPrincipal',
 ]:
     if required not in tenant_filter_test:
         errors.append(f'missing tenant-context filter regression: {required}')
+if 'TENANT_CONTEXT_REQUIRED' not in tenant_filter_test:
+    errors.append('malformed tenant claims must preserve the structured tenant-context error contract')
 
 staging_realm = __import__('json').loads(text('infra/keycloak/education-realm-staging.json'))
 staging_client = next((client for client in staging_realm.get('clients', []) if client.get('clientId') == 'platform-web'), None)

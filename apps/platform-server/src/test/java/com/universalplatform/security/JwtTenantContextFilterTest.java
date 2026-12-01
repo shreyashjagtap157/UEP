@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -46,7 +47,23 @@ class JwtTenantContextFilterTest {
     }
 
     @Test
-    void rejectsJwtWithoutTenantClaimBeforeContinuingTheChain() throws Exception {
+    void allowsTenantlessJwtToReachPlatformScopedAuthorization() throws Exception {
+        authenticate(jwt(null, false, true));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        boolean[] continued = {false};
+
+        filter.doFilterInternal(request(), response, (req, res) -> {
+            continued[0] = true;
+            assertThat(tenantContext.currentTenantId()).isEmpty();
+        });
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(continued[0]).isTrue();
+        assertThat(tenantContext.currentTenantId()).isEmpty();
+    }
+
+    @Test
+    void rejectsTenantlessJwtWithoutPlatformSuperAdminRole() throws Exception {
         authenticate(jwt(null, false));
         MockHttpServletResponse response = new MockHttpServletResponse();
         boolean[] continued = {false};
@@ -54,6 +71,9 @@ class JwtTenantContextFilterTest {
         filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
 
         assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentType()).startsWith("application/json");
+        assertThat(response.getContentAsString())
+                .contains("\"code\":\"TENANT_CONTEXT_REQUIRED\"");
         assertThat(continued[0]).isFalse();
         assertThat(tenantContext.currentTenantId()).isEmpty();
     }
@@ -67,6 +87,10 @@ class JwtTenantContextFilterTest {
         filter.doFilterInternal(request(), response, (req, res) -> continued[0] = true);
 
         assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentType()).startsWith("application/json");
+        assertThat(response.getContentAsString())
+                .contains("\"code\":\"TENANT_CONTEXT_REQUIRED\"")
+                .contains("Authenticated tenant context is invalid");
         assertThat(continued[0]).isFalse();
         assertThat(tenantContext.currentTenantId()).isEmpty();
     }
@@ -107,6 +131,10 @@ class JwtTenantContextFilterTest {
     }
 
     private static Jwt jwt(String tenantId, boolean includeTenantClaim) {
+        return jwt(tenantId, includeTenantClaim, false);
+    }
+
+    private static Jwt jwt(String tenantId, boolean includeTenantClaim, boolean platformSuperAdmin) {
         Instant now = Instant.now();
         Jwt.Builder builder = Jwt.withTokenValue("tenant-context-test")
                 .header("alg", "RS256")
@@ -114,6 +142,9 @@ class JwtTenantContextFilterTest {
                 .issuedAt(now.minusSeconds(30))
                 .expiresAt(now.plusSeconds(300));
         if (includeTenantClaim) builder.claim("tenant_id", tenantId);
+        if (platformSuperAdmin) {
+            builder.claim("realm_access", Map.of("roles", List.of("platform_super_admin")));
+        }
         return builder.build();
     }
 
