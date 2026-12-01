@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,14 +23,26 @@ final class JwtTenantContextFilter extends OncePerRequestFilter {
             if (principal instanceof ScopedCredentialPrincipal api) {
                 RequestTenantContext.set(api.tenantId());
             } else if (authentication instanceof JwtAuthenticationToken token) {
-                UUID tenantId;
-                try {
-                    tenantId = parseTenantIdClaim(token.getToken().getClaims().get("tenant_id"));
-                } catch (IllegalArgumentException invalidTenantClaim) {
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid tenant context");
-                    return;
+                Map<String, Object> claims = token.getToken().getClaims();
+                // A JWT without tenant_id may still represent a platform-scoped
+                // administrator. Tenant-scoped operations remain fail-closed:
+                // TenantContext.requireTenantId() raises the structured 403
+                // response unless a valid tenant claim was established here.
+                if (claims.containsKey("tenant_id")) {
+                    UUID tenantId;
+                    try {
+                        tenantId = parseTenantIdClaim(claims.get("tenant_id"));
+                    } catch (IllegalArgumentException invalidTenantClaim) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setCharacterEncoding("UTF-8");
+                        response.setContentType("application/json");
+                        response.getWriter().write(
+                                "{\"code\":\"TENANT_CONTEXT_REQUIRED\","
+                                        + "\"message\":\"Authenticated tenant context is invalid\"}");
+                        return;
+                    }
+                    RequestTenantContext.set(tenantId);
                 }
-                RequestTenantContext.set(tenantId);
             }
             chain.doFilter(request, response);
         } finally {
